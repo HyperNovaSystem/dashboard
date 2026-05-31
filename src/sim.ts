@@ -1,5 +1,5 @@
 import {
-  Changed,
+  OnChanged,
   createWorld,
   defineEvent,
   entry,
@@ -290,7 +290,7 @@ export function createLift(options: LiftOptions = {}): LiftRefs {
   // ─── Lift-height aggregator (reactive on any cylinder change) ──────
   world.system(
     'lift-aggregate',
-    { schedule: 'reactive', reactsTo: Changed(Cylinder) },
+    { schedule: 'reactive', reactsTo: OnChanged(Cylinder) },
     () => {
       const plant = world.getComponent(liftId, Plant)
       const lift = world.getComponent(liftId, Lift)

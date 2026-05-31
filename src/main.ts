@@ -26,7 +26,7 @@ const { world, liftId, cylinderIds } = createLift()
 const platformView = defineView({
   slot: 'stage',
   query: Has(Lift),
-  changedOn: [Lift],
+  changedOn: { mode: 'explicit', types: [Lift] },
   create() {
     const el = document.createElement('div')
     el.className = 'platform'
@@ -53,7 +53,7 @@ stage.appendChild(GROUND_EL)
 const cylinderStageView = defineView({
   slot: 'stage',
   query: Has(Cylinder),
-  changedOn: [Cylinder, Safety],
+  changedOn: { mode: 'explicit', types: [Cylinder, Safety] },
   create(e: EntityView) {
     const cyl = world.getComponent(e.id, Cylinder)
     const el = document.createElement('div')
@@ -86,7 +86,7 @@ function paintCylinderStage(el: HTMLElement, e: EntityView): void {
 const gaugeView = defineView({
   slot: 'hud',
   query: Has(Cylinder),
-  changedOn: [Cylinder, Safety],
+  changedOn: { mode: 'explicit', types: [Cylinder, Safety] },
   create(e) {
     const cyl = world.getComponent(e.id, Cylinder)
     const el = document.createElement('div')
@@ -164,10 +164,19 @@ function paintChrome(): void {
 }
 
 // ─── Mount + input plugin ────────────────────────────────────────────────
-mountDOM(world, {
+// mountDOM now returns Result<MountHandle, MountError>. A failed mount is
+// quarantined data, not a throw — surface it and keep the app from wiring
+// input/loop against an unmounted view tree.
+const mountResult = mountDOM(world, {
   slots: { stage, hud },
   views: [platformView, cylinderStageView, gaugeView],
 })
+if (!mountResult.ok) {
+  const me = mountResult.error
+  const detail =
+    me.kind === 'plugin_install_failed' ? me.reason : me.slot
+  throw new Error(`domecs: failed to mount DOM views (${me.kind}: ${detail})`)
+}
 
 // BETTER_ERRORS — failed plugin installs are quarantined data, not throws. The
 // dashboard runs in degraded read-only mode without input. tapErr (#5) handles
@@ -251,4 +260,4 @@ world.signals.tickEnd.subscribe(() => {
 world.step(0)
 paintHeightCard()
 paintChrome()
-world.start({ dtClampMs: 100 })
+world.startLoop({ dtClampMs: 100 })
